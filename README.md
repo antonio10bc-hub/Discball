@@ -1,5 +1,7 @@
 # Disc Ball
 
+**https://disc-ball.vercel.app/**
+
 Lanza, reza y a la cesta. De 2 a 20 jugadores, cada uno en su móvil. Es un juego de [Sobremesa10bc](https://sobremesa10bc.vercel.app/), hecho sobre la base de Sports Roulette.
 
 ## El juego
