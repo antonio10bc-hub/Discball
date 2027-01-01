@@ -3,9 +3,9 @@ import { HOYOS } from './hoyos.js';
 export const FIN = { cartel: '¡Se acabó!', nadie: 'Nadie ha puntuado' };
 const de = k => Object.fromEntries(Object.values(HOYOS).map(o => [o.k, o[k]]));
 // por hoyo: nombre y una frase. HAZ: lo que acompaña a la mano cuando enseña el gesto («disco:gesto» si hay varios)
-export const NOMBRES = de('nombre'), LEMAS = de('lema'), HAZ = { disco: 'Arrastra hacia atrás y suelta', 'disco:gira': 'Toca un lado para girar' };
+export const NOMBRES = de('nombre'), LEMAS = de('lema'), HAZ = { disco: 'Desliza rápido hacia arriba', 'disco:mira': 'Arrastra despacio para mirar' };
 export const SORPRESAS = { huracan: ['Huracán', 'El viento se lleva el disco'], noche: ['De noche', 'Solo se ve la cesta'], luna: ['En la Luna', 'El disco no quiere bajar'], hielo: ['Helada', 'Todo resbala, hasta el agua'], gigante: ['Cesta gigante', 'Imposible fallar, ¿no?'], andante: ['Cesta andante', 'No se está quieta'] };
-export const VECES = { disco: 2, 'disco:gira': 2 }, ESPERA = { disco: 6 };   // cuántas veces hay que hacer un gesto para darlo por aprendido, y segundos sin tocar hasta que la mano vuelve
+export const VECES = { disco: 2, 'disco:mira': 1 }, ESPERA = { disco: 6 };   // cuántas veces hay que hacer un gesto para darlo por aprendido, y segundos sin tocar hasta que la mano vuelve
 export const PRACTICA = Object.keys(HOYOS).map(k => [k, 3]);   // a qué se practica sin sala y con cuántos bots
 export const tiros = n => `${n} ${n === 1 ? 'lanzamiento' : 'lanzamientos'}`;
 // lo que has hecho tú en el hoyo
@@ -16,4 +16,4 @@ export const FICHA = '<svg class="ficha" viewBox="0 0 12 13" shape-rendering="cr
 export const dice = { t: '', s: '' };   // la frase guía: la cambia el director con lo que dice cada vista
 export const guia = () => [dice.t, dice.s];
 // ayuda «i»: capturas reales de 600×800 en img/ayuda/. x, y (opcionales): dónde se toca, en %
-export const HELP = [['lanza', 'Arrastra hacia atrás y suelta'], ['gira', 'En el aire, toca un lado y gira'], ['mete', 'Mete el disco en la cesta'], ['gana', 'Menos lanzamientos, más puntos']].map(([k, t, x, y]) => ({ img: `img/ayuda/${k}.webp`, t, x, y }));
+export const HELP = [['lanza', 'Desliza rápido hacia arriba'], ['gira', 'Desliza en curva y el disco gira'], ['aro', 'Por el aro, vuela más'], ['discazo', 'Dale a un amigo y lo mandas más lejos de la cesta'], ['mete', 'Mete el disco en la cesta'], ['gana', 'Menos lanzamientos, más puntos']].map(([k, t, x, y]) => ({ img: `img/ayuda/${k}.webp`, t, x, y }));

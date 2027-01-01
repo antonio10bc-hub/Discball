@@ -5,9 +5,11 @@
 Lanza, reza y a la cesta. De 2 a 20 jugadores, cada uno en su móvil. Es un juego de [Sobremesa10bc](https://sobremesa10bc.es/), hecho sobre la base de Sports Roulette.
 
 ## El juego
-Disc golf: cada ronda es un hoyo y todos lanzan a la vez. Arrastras hacia atrás y sueltas; en el aire, tocas un lado para girar el disco. Puntos: hoyo en uno 5, dos bajo par 4, bajo par 3, par 2, dentro 1; +1 a quien gana el hoyo y +1 por apuesta acertada. El último hoyo vale doble. Hay 12 hoyos (`js/juego/hoyos.js`), cada uno con una ruta segura de 2 a 4 lanzamientos y un atajo arriesgado en línea recta, y 6 sorpresas (`CAMBIOS`, en `js/juego/modos/disco.js`).
+Disc golf: cada ronda es un hoyo y todos lanzan a la vez. Arrastras despacio para mirar alrededor y lanzas con un trazo rápido hacia arriba (`js/juego/gesto.js`): la velocidad es la fuerza y, si el trazo se curva, el disco gira. Puntos: hoyo en uno 5, dos bajo par 4, bajo par 3, par 2, dentro 1; +1 a quien gana el hoyo y +1 por apuesta acertada. El último hoyo vale doble. Hay 12 hoyos (`js/juego/hoyos.js`), cada uno con una ruta segura de 3 a 5 lanzamientos y un atajo arriesgado en línea recta, y 6 sorpresas (`CAMBIOS`, en `js/juego/modos/disco.js`).
 
-El vuelo es determinista: el móvil manda ángulo, fuerza y giros, y el anfitrión lo repite entero para decidir.
+Los aros aceleran el disco y las corrientes lo suben (`VUELA`, en `js/juego/hoyos.js`; se dibujan en `js/juego/altos.js`), y un tiro rápido y raso rebota en el agua. Si el disco le da a otro jugador es un discazo: cae unos metros más lejos de la cesta, siempre en suelo seguro y como mucho una vez por hoyo. Al acabar cada hoyo se repite el mejor lanzamiento.
+
+El vuelo es determinista: el móvil manda ángulo, fuerza y curva, y el anfitrión lo repite entero para decidir.
 
 ## Probar
 - `npm run dev` y abre `http://localhost:8137`. En `sim.html` hay varios móviles en la misma sala sin internet (`?n=6`, `&bots`, `&net=mqtt` para los servidores de verdad). Los botones de arriba saltan de fase, de ronda o al final. `?lite=1` fuerza la calidad baja.
@@ -16,7 +18,7 @@ El vuelo es determinista: el móvil manda ángulo, fuerza y giros, y el anfitri�
 - `npm run revisar` abre el juego en Chromium, recorre las pantallas en varios tamaños y deja capturas en `/tmp/disc-ball-revision`.
 
 ## Cómo funciona
-- Cada ronda: confirman todos (a los 20 s se puede seguir sin esperar) → presentación (4,4 s) → partido → tabla. Tiempos en `DUR`, en `js/motor/rondas.js`.
+- Cada ronda: confirman todos (a los 20 s se puede seguir sin esperar) → presentación con panorámica (9,4 s) → partido → tabla. Tiempos en `DUR`, en `js/motor/rondas.js`.
 - Un modo nuevo: reglas en `js/juego/modos/`, vista en `js/juego/vista-*.js`, campo, icono y textos.
 
 ## Dónde está cada cosa

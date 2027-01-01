@@ -77,13 +77,16 @@ export function createDirector({ box: raiz, act, me, A, pop, buzz, otroModo }, V
     listos(dt, t) { emblema.G.visible = true; emblema.frame(dt, t); plaza(t, 1.6); listos(t); invita(dt, t); },
     intro(dt, t) {   // el campo se transforma en ola, caen los muñecos, se les ve la cara y la cámara baja a su sitio
       emblema.G.visible = mundo.campo === 'plaza0'; if (!vista) return; vista.G.visible = t > TRANSICION - .5; if (t > TRANSICION - .5) una('cae', () => { A.drop(); mundo.golpe(.3); }); vista.G.position.y = Math.max(0, (TRANSICION - .1 - t) * 14); vista.frame(dt, -1);
-      if (t < TRANSICION - .7) mundo.mira(Math.sin(t * .8) * 6, 11, 21, 0, 0, 0, 3); else if (t < DUR.intro - .9) mundo.mira(...vista.camara('cara')); else { mundo.mira(...vista.camara('juego')); una('fuera', () => $$('.sr-duelo')?.classList.add('fuera')); }
+      // tres planos: el campo entero, la panorámica del recorrido y tu muñeco. Entre uno y otro, corte
+      const A0 = TRANSICION + .5, A1 = DUR.intro - 2.1; if (t < A0) mundo.mira(Math.sin(t * .6) * 12, 58, 94, 0, 0, 4, 3);
+      else if (t < A1) { mundo.mira(...vista.camara('vuelo', quieto ? 1 : (t - A0) / (A1 - A0))); una('pano', () => { mundo.corta(); $$('.sr-duelo')?.classList.add('fuera'); }); }
+      else if (t < DUR.intro - .8) { mundo.mira(...vista.camara('cara')); una('cara', () => mundo.corta()); } else mundo.mira(...vista.camara('juego'));
     },
     partido(dt, t, T) {
       emblema.G.visible = false; const m = r.g.m; if (!vista || !m) return; vista.G.visible = true; vista.G.position.y = 0; vista.frame(dt, T); mundo.mira(...vista.camara('juego')); marcador();
       const fuera = m.fin ? '' : mio ? vista.fuera?.() || '' : 'Entras en el próximo hoyo'; mirando(fuera); [dice.t, dice.s] = mio && !fuera && !m.fin ? vista.guia() : ['', ''];
       const ges = mio && !fuera && !m.fin ? vista.gesto() : null; if (mano.frame('disco', ges, dt) && ges && !dice.t) dice.t = HAZ[ges.id ? `disco:${ges.id}` : 'disco'] || '';
-      if (m.fin && !acabo) { acabo = true; vista.final(m.gan); if (mio) m.gan.includes(me()) ? A.great() : A.bad(); }
+      if (m.fin && !acabo && !vista.repitiendo?.()) { acabo = true; vista.final(m.gan); if (mio) m.gan.includes(me()) ? A.great() : A.bad(); }
     },
     resultado(dt, t, T) { repaso?.frame(t); listos(t); invita(dt, t); if (!vista) return; vista.frame(dt, T); const c = vista.C[r.g.m?.gan?.[0]]?.u.G; if (c) { const a = c.rotation.y + Math.sin(t * .5) * .5; const y = c.position.y, x = c.position.x, z = c.position.z, L = [x + Math.sin(a) * 7, y + 3, z + Math.cos(a) * 7, x, y + (alto() ? .9 : 1), z, 3]; mundo.mira(...(vista.libra?.(L, x, y + 1.6, z) || L)); } },   // la cámara va a la cara de quien gana
   };

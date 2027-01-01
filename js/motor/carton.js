@@ -6,16 +6,20 @@ float fbm(vec2 p){ return n2(p) * .5 + n2(p * 2.1 + 7.) * .3 + n2(p * 4.3 + 3.) 
 // fino: con fibra y grano de papel, o liso para los móviles que no llegan. Cambiarlo vuelve a compilar los materiales
 let conFibra = true; const hechos = []; export function fino(v) { if (v === conFibra) return; conFibra = v; for (const m of hechos) m.needsUpdate = true; }
 // convierte un material de vóxeles en cartulina. suelo: las casillas, con el costado ondulado; el resto lleva el canto del papel a la vista
-export function cartulina(m, suelo = false) {
-  m.onBeforeCompile = s => {
-    s.vertexShader = 'attribute vec4 aE; varying vec4 vE; varying vec3 vP, vO;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vE = aE; vO = normal; vP = ${suelo ? '(instanceMatrix * vec4(position, 1.)).xyz' : 'position'};`);
-    s.fragmentShader = `varying vec4 vE; varying vec3 vP, vO; ${RUIDO}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+// cala: lo que está entre la cámara y quien juega se deshace en puntitos y deja ver a través
+// cala2: metros por delante de quien juega en los que los obstáculos se quedan a medias, para ver qué hay detrás sin perderlos de vista
+export const CALA = { value: 0 }, CALA2 = { value: 0 };
+export function cartulina(m, suelo = false, cala = false) {
+  m.onBeforeCompile = s => { if (cala) { s.uniforms.cala = CALA; s.uniforms.cala2 = CALA2; }
+    s.vertexShader = `attribute vec4 aE; varying vec4 vE; varying vec3 vP, vO; ${cala ? 'varying float vL;' : ''}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vE = aE; vO = normal; ${cala ? 'vL = length((modelViewMatrix * vec4(position, 1.)).xyz);' : ''} vP = ${suelo ? '(instanceMatrix * vec4(position, 1.)).xyz' : 'position'};`);
+    s.fragmentShader = `varying vec4 vE; varying vec3 vP, vO; ${cala ? 'varying float vL; uniform float cala, cala2;' : ''} ${RUIDO}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      ${cala ? 'if (cala > 0.) { float q = smoothstep(cala * 1.02, cala * .86, vL); if (cala2 > 0.) q = max(q, .68 * smoothstep(cala + cala2, cala + cala2 * .55, vL)); vec2 g = mod(floor(gl_FragCoord.xy), 4.); float b = mod(g.x * 5. + g.y * 9. + floor(g.x * .5) * 3., 16.) / 16.; if (b < q * .93) discard; }' : ''}
       { vec3 c = diffuseColor.rgb, a = abs(vO), kr = vec3(.93, .75, .51); vec2 q = a.y > a.x && a.y > a.z ? vP.xz : a.x > a.z ? vP.zy : vP.xy;
         c = mix(clamp(mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.12), 0., 1.), vec3(1., .914, .769), .09); ${conFibra ? 'c *= .93 + .05 * fbm(q * vec2(9., 60.)) + .05 * h1(floor(q * 90.));' : 'c *= .98;'}
         ${suelo ? 'if (a.y < .5) { float y = vP.y * 5., v = fract(y), o = .5 + .33 * sin(q.x * 38. + floor(y) * 2.); c = kr * mix(.66, 1.06, max(smoothstep(.09, .05, min(v, 1. - v)), smoothstep(.13, .07, abs(v - o)))); }'
       : 'if (min(vE.z, vE.w) > .3) { float b = min(min(vE.x, vE.z - vE.x), min(vE.y, vE.w - vE.y)); c = mix(kr * 1.12, c, smoothstep(.013, .022, b)); }'}
         diffuseColor.rgb = c; }`); };
-  m.customProgramCacheKey = () => 'carton' + suelo + conFibra; m.needsUpdate = true; hechos.push(m); return m;
+  m.customProgramCacheKey = () => 'carton' + suelo + cala + conFibra; m.needsUpdate = true; hechos.push(m); return m;
 }
 // acabado de pantalla: pone el cielo detrás, oscurece un poco los rincones y aplica el destello y el gris del repaso
 export const acabado = U => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `uniform sampler2D t, d; uniform vec2 px; uniform float asp, foco, rincon, fino, flash, gris, tor, rayo, seno, sop, tt, nie, nd, noc, fue, fi; uniform vec4 fo; uniform vec3 fb; varying vec2 u; ${RUIDO}

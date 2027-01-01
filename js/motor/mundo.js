@@ -2,12 +2,12 @@
 // El aspecto (cartulina, cielo de papel) está en carton.js; aquí van la luz, las sombras y la calidad.
 import * as THREE from 'three';
 import { boxGeo, solid, toon, luz } from './voxel.js';
-import { cartulina, acabado, fino } from './carton.js';
+import { cartulina, acabado, fino, CALA, CALA2 } from './carton.js';
 import { CAMPOS } from '../juego/campos.js';
 import { publico } from './decorado.js';
 import { SLUG } from '../config.js';
 THREE.ColorManagement.enabled = false;
-const S = .5, GX = 56, GZ = 76, N = GX * GZ, NB = 420, HUNDE = .42, SUBE = .62, OLA = .95;
+const GX = 60, GZ = 126, N = GX * GZ, NB = 420, HUNDE = .42, SUBE = .62, OLA = .95;
 export const TRANSICION = HUNDE + SUBE + OLA;   // lo que tarda en cambiar de campo
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // CALIDAD: 0 la buena, 1 y 2 para móviles que no llegan. Se pinta más pequeño, con sombras más simples (o sin ellas) y se mueve menos público. Baja sola si los fotogramas van lentos; ?lite=1 fuerza la 2
@@ -22,13 +22,14 @@ export function createMundo(canvas) {
     if (prev) { if (m > prev * .88) { nivel = venia; fijo = true; recuerda(nivel); api.resize(); return; } prev = 0; }
     if (m > LENTO && nivel < 2) { venia = nivel; nivel = ahogo ? 2 : nivel + 1; prev = m; salta = true; recuerda(nivel); api.resize(); } };   // si va ahogado no espera: de golpe a la más ligera
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); gl.setPixelRatio(1); gl.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .3, 400), sun = new THREE.DirectionalLight(0xfff0cf, 1.3), hemi = new THREE.HemisphereLight(0xffffff, 0xffe2c8, 2.65), relleno = new THREE.DirectionalLight(0xfff6e8, .3); sun.position.set(-18, 34, 24); gl.shadowMap.enabled = true; gl.shadowMap.autoUpdate = false; gl.shadowMap.type = THREE.PCFSoftShadowMap; Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 21, bottom: -21, near: 5, far: 95 }); sun.shadow.normalBias = .035; sun.shadow.bias = -.0004; sun.shadow.radius = 3; cartulina(toon); scene.add(cam, sun, hemi, relleno, relleno.target);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .3, 400), sun = new THREE.DirectionalLight(0xfff0cf, 1.3), hemi = new THREE.HemisphereLight(0xffffff, 0xffe2c8, 2.65), relleno = new THREE.DirectionalLight(0xfff6e8, .3); sun.position.set(-18, 34, 24); gl.shadowMap.enabled = true; gl.shadowMap.autoUpdate = false; gl.shadowMap.type = THREE.PCFSoftShadowMap; Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 21, bottom: -21, near: 5, far: 95 }); sun.shadow.normalBias = .035; sun.shadow.bias = -.0004; sun.shadow.radius = 3; cartulina(toon); scene.add(cam, sun, sun.target, hemi, relleno, relleno.target); const LUZ = sun.position.clone(), ld = LUZ.clone().normalize(), lx = new THREE.Vector3(0, 1, 0).cross(ld).normalize(), ly = ld.clone().cross(lx), lc = new THREE.Vector3();
+  const velo = cartulina(new THREE.MeshLambertMaterial({ vertexColors: true }), false, true);   // árboles, muros y demás: se ve a través si tapan
   // suelo: una columna por casilla
   const suelo = new THREE.InstancedMesh(boxGeo([[1, 1, 1, 0xffffff, 0, 0, 0]]), cartulina(new THREE.MeshLambertMaterial({ vertexColors: true }), true), N), mm = suelo.instanceMatrix.array, col = new Float32Array(N * 3); suelo.instanceColor = new THREE.InstancedBufferAttribute(col, 3); suelo.frustumCulled = false; suelo.castShadow = suelo.receiveShadow = true; scene.add(suelo); mm.fill(0); for (let i = 0; i < N; i++) mm[i * 16 + 15] = 1;
-  const vacio = () => ({ h: new Float32Array(N).fill(-99), d: new Float32Array(N), c: new Float32Array(N * 3) });
+  const vacio = () => ({ s: .5, h: new Float32Array(N).fill(-99), d: new Float32Array(N), c: new Float32Array(N * 3) });
   let de = vacio(), a = vacio(), ola = new Float32Array(N), t0 = 9, nombre = '', piezas = null, viejas = null, cambiado = true;
-  const pinta = (i, x, z, h, d, k) => { const m = i * 16; mm[m] = mm[m + 10] = S * 1.002; mm[m + 5] = d * k; mm[m + 12] = x; mm[m + 13] = h - d * k / 2; mm[m + 14] = z; };
-  function llena(o, def, n) { for (let i = 0; i < N; i++) { const x = (i % GX - GX / 2 + .5) * S, z = ((i / GX | 0) - GZ / 2 + .5) * S, q = def.suelo(x, z, n); if (!q) { o.h[i] = -99; continue; } o.h[i] = q[0]; const s = Math.sin(x * 12.9 + z * 78.2) * 43758.5, r = s - Math.floor(s), b = Math.hypot(x, z); o.d[i] = 1 + r * 1.1 + Math.max(0, 1 - b / 13) * 3.4; o.c[i * 3] = (q[1] >> 16 & 255) / 255; o.c[i * 3 + 1] = (q[1] >> 8 & 255) / 255; o.c[i * 3 + 2] = (q[1] & 255) / 255; } }
+  const pinta = (i, x, z, h, d, k, S) => { const m = i * 16; mm[m] = mm[m + 10] = S * 1.002; mm[m + 5] = d * k; mm[m + 12] = x; mm[m + 13] = h - d * k / 2; mm[m + 14] = z; };
+  function llena(o, def, n) { const S = o.s = def.paso || .5; for (let i = 0; i < N; i++) { const x = (i % GX - GX / 2 + .5) * S, z = ((i / GX | 0) - GZ / 2 + .5) * S, q = def.suelo(x, z, n); if (!q) { o.h[i] = -99; continue; } o.h[i] = q[0]; const s = Math.sin(x * 12.9 + z * 78.2) * 43758.5, r = s - Math.floor(s), b = Math.hypot(x, z); o.d[i] = (1 + r * 1.1 + Math.max(0, 1 - b / (26 * S)) * 3.4) * (S > .5 ? 1.7 : 1); o.c[i * 3] = (q[1] >> 16 & 255) / 255; o.c[i * 3 + 1] = (q[1] >> 8 & 255) / 255; o.c[i * 3 + 2] = (q[1] & 255) / 255; } }
   // público
   const GEN = 90, gente = new THREE.InstancedMesh(boxGeo([[.56, .5, .4, 0xffffff, 0, .25, 0]]), toon, GEN); const caras = new THREE.InstancedMesh(boxGeo([[.44, .4, .4, 0xf6cfa8, 0, .7, 0], [.48, .14, .44, 0x5a3a28, 0, .94, -.01], [.46, .3, .1, 0x5a3a28, 0, .78, -.2], [.07, .1, .04, 0x2a1c12, -.1, .72, .2], [.07, .1, .04, 0x2a1c12, .1, .72, .2]]), toon, GEN); caras.instanceMatrix = gente.instanceMatrix; caras.frustumCulled = gente.frustumCulled = false; caras.receiveShadow = gente.receiveShadow = gente.castShadow = true; scene.add(caras); gente.count = 0; gente.setColorAt(0, new THREE.Color()); scene.add(gente); let sitios = [], pub = 0;
   // chispas y confeti: un lote de cubos
@@ -51,10 +52,11 @@ export function createMundo(canvas) {
     // transforma el escenario. n: cuántos juegan; ya: sin animación
     pon(c, n = 2, ya = false) {
       const id = c + n; if (id === nombre) return; nombre = id; const def = CAMPOS[c]; if (t0 < TRANSICION) fija(); de = a; a = vacio(); llena(a, def, n);
-      for (let i = 0; i < N; i++) { const x = i % GX - GX / 2, z = (i / GX | 0) - GZ / 2; ola[i] = Math.min(OLA, Math.hypot(x, z) / 38 * OLA + (i * 7919 % 97) / 97 * .1); }
-      suelta(viejas); viejas = piezas; piezas = solid(def.piezas(n)); piezas.scale.setScalar(0); scene.add(piezas); sitios = def.gente(n).slice(0, GEN); pub = 0; t0 = ya || quieto ? TRANSICION : 0; cambiado = true; if (t0) { suelta(viejas); viejas = null; }
+      for (let i = 0; i < N; i++) { const x = i % GX - GX / 2, z = (i / GX | 0) - GZ / 2; ola[i] = Math.min(OLA, Math.hypot(x, z) / 64 * OLA + (i * 7919 % 97) / 97 * .1); }
+      suelta(viejas); viejas = piezas; piezas = solid(def.piezas(n)); piezas.material = velo; piezas.scale.setScalar(0); scene.add(piezas); sitios = def.gente(n).slice(0, GEN); pub = 0; t0 = ya || quieto ? TRANSICION : 0; cambiado = true; if (t0) { suelta(viejas); viejas = null; }
       sitios.forEach((_, i) => gente.setColorAt(i, tc.setHex(publico(i)))); if (gente.instanceColor) gente.instanceColor.needsUpdate = true;
     },
+    cala(v, delante = 0) { CALA.value = v; CALA2.value = delante; },   // a esta distancia está quien juega: lo que quede más cerca de la cámara se hace transparente. 0: nada
     mira(x, y, z, lx, ly, lz, vel = 3) { qp.set(x, y, z); qm.set(lx, ly, lz); k = vel; }, corta() { pos.copy(qp); mir.copy(qm); }, golpe(v) { if (!quieto) tiembla = Math.max(tiembla, v); }, destello(v) { if (!quieto) U.flash.value = v; },
     pantalla(x, y, z) { V.set(x, y, z).project(cam); return [(V.x * .5 + .5) * innerWidth, (.5 - V.y * .5) * innerHeight]; },
     chispas(x, y, z, n, v, c, s = .16, papel = false) { for (let i = 0; i < n && P.length < NB >> nivel; i++) { const q = Math.random() * 6.28, r = v * (.25 + Math.random() * .75); P.push({ x, y, z, vx: Math.cos(q) * r, vy: v * (.5 + Math.random()), vz: Math.sin(q) * r, s: s * (.6 + Math.random() * .8), t: 0, papel, c: Array.isArray(c) ? c[i % c.length] : c }); } },
@@ -64,6 +66,8 @@ export function createMundo(canvas) {
       U.flash.value = Math.max(0, U.flash.value - dt * 3); clima(dt); U.gris.value += (gris - U.gris.value) * Math.min(1, dt * 5);
       pub = Math.min(1, pub + dt * (t0 > HUNDE + .3 ? 2 : 0)); caras.count = gente.count = Math.min(GEN, sitios.length); if (!nivel || par % (nivel * 2) === 0 || pub < 1) { sitios.forEach(([x, y, z], i) => { const an = api.animo; o.position.set(x, y + Math.max(0, Math.sin(t * (6 + i % 5) + i * 1.7)) * an * .5, z); o.rotation.set(0, Math.atan2(-x, -z), 0); o.scale.setScalar(pub * (.9 + i % 3 * .08) + .001); o.updateMatrix(); gente.setMatrixAt(i, o.matrix); }); gente.instanceMatrix.needsUpdate = true; }
       const f = 1 - Math.exp(-k * dt); pos.lerp(qp, f); mir.lerp(qm, f); tiembla = Math.max(0, tiembla - dt * 2.2); cam.position.copy(pos); if (tiembla) cam.position.add(V.set(Math.random() - .5, Math.random() - .5, 0).multiplyScalar(tiembla * .5)); cam.lookAt(mir); cam.updateMatrixWorld();
+      // el sol acompaña a lo que se mira, a saltos de un punto de sombra para que no tiemble
+      { const u = 42 / (CALIDAD[nivel].sombra || 1024), b = nombre === 'plaza0' ? 0 : 1; lc.copy(mir).multiplyScalar(b); const a = Math.round(lc.dot(lx) / u) * u, c = Math.round(lc.dot(ly) / u) * u, e = lc.dot(ld); sun.target.position.set(0, 0, 0).addScaledVector(lx, a).addScaledVector(ly, c).addScaledVector(ld, e); sun.position.copy(sun.target.position).add(LUZ); }
       // relleno: sale de la cámara y crece cuando el sol queda enfrente (celebraciones), para que las caras nunca estén a contraluz
       V.copy(cam.position).sub(mir).setY(0).normalize(); relleno.position.copy(cam.position); relleno.target.position.copy(mir); relleno.intensity = .3 + .9 * Math.min(1, Math.max(0, .5 - (V.x * -.6 + V.z * .8)));
       let n = 0; for (let i = P.length; i--;) { const p = P[i]; p.t += dt; if (p.papel) { p.vx *= 1 - dt * 1.6; p.vz *= 1 - dt * 1.6; p.vy = Math.max(-1.7, p.vy - 9 * dt); } else p.vy -= 15 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.t > (p.papel ? 3.2 : 1.2) || p.y < -4) P.splice(i, 1); }
@@ -84,9 +88,9 @@ export function createMundo(canvas) {
   function bloques() {
     let n = 0;   // las casillas vacías no se mandan a la gráfica
     for (let i = 0; i < N; i++) {
-      const u = t0 - ola[i], f = u < HUNDE ? de : a; if (f.h[i] < -50) continue; const x = (i % GX - GX / 2 + .5) * S, z = ((i / GX | 0) - GZ / 2 + .5) * S;
-      if (f === de) { const k = Math.max(0, u / HUNDE); pinta(n, x, z, f.h[i] - k * k * 9, f.d[i], 1 - k * k * .9); }
-      else { const k = Math.min(1, (u - HUNDE) / SUBE) - 1, e = 1 + 2.4 * k * k * k + 1.4 * k * k; pinta(n, x, z, f.h[i] - (1 - e) * 8, f.d[i], Math.max(.1, Math.min(1, e))); }
+      const u = t0 - ola[i], f = u < HUNDE ? de : a; if (f.h[i] < -50) continue; const S = f.s, x = (i % GX - GX / 2 + .5) * S, z = ((i / GX | 0) - GZ / 2 + .5) * S;
+      if (f === de) { const k = Math.max(0, u / HUNDE); pinta(n, x, z, f.h[i] - k * k * 9, f.d[i], 1 - k * k * .9, S); }
+      else { const k = Math.min(1, (u - HUNDE) / SUBE) - 1, e = 1 + 2.4 * k * k * k + 1.4 * k * k; pinta(n, x, z, f.h[i] - (1 - e) * 8, f.d[i], Math.max(.1, Math.min(1, e)), S); }
       col[n * 3] = f.c[i * 3]; col[n * 3 + 1] = f.c[i * 3 + 1]; col[n * 3 + 2] = f.c[i * 3 + 2]; n++;
     }
     suelo.count = n;

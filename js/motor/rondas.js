@@ -7,7 +7,8 @@
 //   bot(m, id, T, rnd) → jugada o null (se le pregunta diez veces por segundo) · sana(m) · corta(m): repartir gan y seg si se acaba el tiempo · sale?(m, id, T)
 export const FASES = ['listos', 'intro', 'partido', 'resultado'];
 export const REPASO = 3.4, PLANTON = 20, CARAS = 6;   // REPASO: lo mínimo que se ve la tabla · PLANTON: a partir de aquí, quien ya ha confirmado puede seguir sin esperar
-export const DUR = { intro: 4.4, resultado: 7.6 };
+export const REPE = 4.8;   // lo que dura la repetición de la mejor jugada, si el modo deja una en m.rep
+export const DUR = { intro: 9.4, resultado: 7.6 };
 export const espera = g => g.fase === 'listos' || g.fase === 'resultado', faltan = room => room.players.filter(p => (p.on || p.bot) && !room.g.ok.includes(p.id));
 const F = Number.isFinite, S = s => typeof s === 'string' && s.length < 25;
 // CERO(): ficha vacía de cada jugador, para el final (solo números) · elige(room, rnd): a qué modo se juega · premio(room, id): puntos de cada uno
@@ -27,7 +28,7 @@ export function creaRondas({ MODOS, CERO, elige, premio, extra = 0, cambio, cuen
       const g = room.g, T = room.time, t = T - g.ini, otra = () => { ronda(room, T, rnd); return { ch: true }; };
       if (g.fase === 'listos') return g.ya || g.pr || !faltan(room).length ? otra() : {};
       if (g.fase === 'intro') { if (!g.j.length) { if (t > 3) { g.n--; return otra(); } return {}; } if (t < DUR.intro) return {}; g.fase = 'partido'; g.ini = T; room.left = room.opts.duracion; g.m = MODOS[g.d].nuevo([...g.j], T + .4, T + room.opts.duracion, rnd, g.s); return { ch: true }; }
-      if (g.fase === 'partido') { let ch = false; const m = g.m; room.left = m.fin ? 0 : Math.max(0, m.lim - T); if (!m.fin && MODOS[g.d].tick(m, T, apuntar(g), rnd)) ch = true; if (m.fin && !m.f) { m.f = T; ch = true; } if (t > room.opts.duracion + extra || m.fin && T > m.f + 3) { cierra(room, T); ch = true; } return { ch }; }
+      if (g.fase === 'partido') { let ch = false; const m = g.m; room.left = m.fin ? 0 : Math.max(0, m.lim - T); if (!m.fin && MODOS[g.d].tick(m, T, apuntar(g), rnd)) ch = true; if (m.fin && !m.f) { m.f = T; ch = true; } if (t > room.opts.duracion + extra || m.fin && T > m.f + 3 + (m.rep ? REPE : 0)) { cierra(room, T); ch = true; } return { ch }; }
       if (g.n >= room.opts.rondas) return t >= DUR.resultado ? { fin: true } : {};
       return t >= REPASO && (g.ya || !faltan(room).length) ? otra() : {};
     },
