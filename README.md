@@ -5,7 +5,7 @@
 Lanza, reza y a la cesta. De 2 a 20 jugadores, cada uno en su móvil. Es un juego de [Sobremesa10bc](https://sobremesa10bc.es/), hecho sobre la base de Sports Roulette.
 
 ## El juego
-Disc golf: cada ronda es un hoyo y todos lanzan a la vez. Arrastras hacia atrás y sueltas; en el aire, tocas un lado para girar el disco. Puntos: hoyo en uno 5, dos bajo par 4, bajo par 3, par 2, dentro 1; +1 a quien gana el hoyo y +1 por apuesta acertada. El último hoyo vale doble. Hay 12 hoyos (`js/juego/hoyos.js`) y 6 sorpresas (`CAMBIOS`, en `js/juego/modos/disco.js`).
+Disc golf: cada ronda es un hoyo y todos lanzan a la vez. Arrastras hacia atrás y sueltas; en el aire, tocas un lado para girar el disco. Puntos: hoyo en uno 5, dos bajo par 4, bajo par 3, par 2, dentro 1; +1 a quien gana el hoyo y +1 por apuesta acertada. El último hoyo vale doble. Hay 12 hoyos (`js/juego/hoyos.js`), cada uno con una ruta segura de 2 a 4 lanzamientos y un atajo arriesgado en línea recta, y 6 sorpresas (`CAMBIOS`, en `js/juego/modos/disco.js`).
 
 El vuelo es determinista: el móvil manda ángulo, fuerza y giros, y el anfitrión lo repite entero para decidir.
 

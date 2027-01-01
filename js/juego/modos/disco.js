@@ -87,11 +87,16 @@ export function hazModo(clave) {
     tick(m, T) { const L = m.j.map(id => m.b[id]), va = max(0, ...L.map(b => b.va)); if (L.every(b => b.f) ? T < va : T < m.lim || T < min(va, m.lim + 4) || L.some(b => b.v && !b.f && T < min(b.v + 9, m.lim + 9))) return false; this.corta(m); return true; },
     corta(m) { const L = m.j.filter(id => m.b[id].f > 0), top = min(...L.map(id => orden(m.b[id]))); m.fin = true; m.gan = L.filter(id => orden(m.b[id]) === top); },
     puntos: (m, id, k = 1) => { const b = m.b[id]; return b ? (nota(h, b) + (m.gan.includes(id) ? 1 : 0)) * k + (b.pt > 0 ? 1 : 0) : 0; },
-    // el mejor lanzamiento que encuentra probando, sin girar en el aire. Lo usan los bots
-    mejor(m, x, z, te) { let M = 1e9, r = { a: 0, p: 60 }; for (const a of [0, 3, -3, 7, -7, 13, -13, 22, -22, 35, -35, 55, -55, 90, -90]) for (let p = 6; p <= 100; p += abs(a) > 14 ? 14 : 7) { const s = new Vuelo(h, x, z, { a, p, te }, m.w, m.s).entero(), v = s.fin === 'dentro' ? -5 + abs(a) * .01 : s.fin === 'suelo' ? aRuta(h.ruta, s.x, s.z).l + aRuta(h.ruta, s.x, s.z).d * .5 : 60; if (v < M) { M = v; r = { a, p }; } if (v < -4.9) return r; } return r; },
+    // el mejor lanzamiento que encuentra probando, sin girar en el aire. Lo usan los bots. Sin osado, de los buenos se queda con el que mejor aguanta un fallo: así no se juega el disco sobre el agua
+    mejor(m, x, z, te, osado = false) {
+      const coste = (a, p) => { const s = new Vuelo(h, x, z, { a, p, te }, m.w, m.s).entero(), r = aRuta(h.ruta, s.x, s.z); return s.fin === 'dentro' ? -5 : s.fin === 'suelo' ? r.l + r.d * .5 : 60; }, L = [], cerca = lejos(h, x, z) < 8;
+      for (const a of [0, 3, -3, 7, -7, 13, -13, 22, -22, 35, -35, 55, -55, 90, -90]) for (let p = 6; p <= 100; p += abs(a) > 14 ? 14 : 7) { const v = coste(a, p); if (v < -4 && (osado || cerca)) return { a, p }; L.push({ a, p, v }); }
+      L.sort((q, r) => q.v - r.v); if (osado) return { a: L[0].a, p: L[0].p };
+      let M = 1e9, r = L[0]; for (const q of L.slice(0, 14)) { let v = q.v; for (const [i, j] of [[-7, 0], [7, 0], [0, -9], [0, 9]]) v += coste(q.a + i, max(0, min(100, q.p + j))); if (v < M) { M = v; r = q; } } return { a: r.a, p: r.p };
+    },
     bot(m, id, T, rnd) {
       const b = m.b[id]; if (b.f) return b.o.length && !b.ap && !b.pt && rnd() < .06 ? { ap: b.o[rnd() * b.o.length | 0] } : null; if (T < m.T0 + 1.2 || T < b.va + 1.3 || T > m.lim || rnd() < .94) return null;
-      const r = this.mejor(m, b.x, b.z, T), g = () => rnd() + rnd() + rnd() - 1.5, q = .35 + min(1.3, lejos(h, b.x, b.z) / 10); return { k: b.k, te: T, g: '', a: round(r.a + g() * 11 * q), p: round(r.p + g() * 16 * q) };
+      const r = this.mejor(m, b.x, b.z, T, rnd() < .2), g = () => rnd() + rnd() + rnd() - 1.5, q = .35 + min(1.3, lejos(h, b.x, b.z) / 10); return { k: b.k, te: T, g: '', a: round(r.a + g() * 11 * q), p: round(r.p + g() * 16 * q) };
     },
     sana: m => { const F = Number.isFinite, S = v => typeof v === 'string' && v.length < 25; return [m.T0, m.w].every(F) && S(m.pri) && (m.s === '' || CAMBIOS.includes(m.s)) && Array.isArray(m.seg) && !!m.b && m.j.every(id => { const b = m.b[id]; return b && [b.x, b.z, b.n, b.k, b.f, b.va, b.v, b.pt].every(F) && S(b.ap) && Array.isArray(b.o) && b.o.length < 4 && b.o.every(S) && (b.u === null || [b.u.x, b.u.z, b.u.a, b.u.p, b.u.te].every(F) && typeof b.u.g === 'string' && /^[012]{0,100}$/.test(b.u.g)); }); },
   };
