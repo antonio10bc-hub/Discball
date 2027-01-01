@@ -1,14 +1,15 @@
 // EL GESTO de lanzar, sin pantalla. Con un solo dedo: despacio gira la cámara; un trazo rápido hacia arriba lanza.
 // La velocidad es la fuerza, hacia dónde va el trazo es la dirección y, si se curva, el disco gira hacia ese lado.
 // Todo se mide en altos de pantalla, para que valga igual en cualquier móvil.
-export const LENTO = .55, TOPE_V = 3.1, MIN_L = .05, VUELTA = 3.4;   // LENTO: por debajo de esta velocidad solo cuenta como lanzar si va claramente hacia arriba (los tiros suaves junto a la cesta) · TOPE_V: fuerza máxima · MIN_L: trazo mínimo · VUELTA: radianes que gira la cámara de lado a lado
+export const LENTO = .55, TOPE_V = 3.1, MIN_L = .05, VUELTA = 3.4, RECTO = .1, GIRO = .32;   // LENTO: por debajo de esta velocidad solo cuenta como lanzar si va claramente hacia arriba (los tiros suaves junto a la cesta) · TOPE_V: fuerza máxima · MIN_L: trazo mínimo · VUELTA: radianes que gira la cámara de lado a lado · RECTO: hasta esta curva el tiro sale recto (el pulgar se desvía un 5-8 % sin querer) · GIRO: curva para el giro máximo
 const { hypot, atan2, max, min, abs, PI } = Math;
 export const fuerza = v => 100 * Math.pow(max(0, min(1, (v - .3) / (TOPE_V - .3))), .85), velocidad = p => .3 + (TOPE_V - .3) * Math.pow(p / 100, 1 / .85);
 // L: [[x, y, ms]] del trazo rápido. Devuelve { a: grados a la derecha, p: 0–100, c: −100 a 100 } o null
 export function lee(L, alto) {
   if (L.length < 2) return null; const A = L[0], B = L.at(-1), dx = B[0] - A[0], dy = A[1] - B[1], l = hypot(dx, dy) / alto, dt = max(.016, (B[2] - A[2]) / 1000); if (l < MIN_L || dy <= abs(dx) * .35) return null;
-  // curva: cuánto se separa el trazo de la línea recta entre sus extremos, con su signo
-  let lado = 0; for (const [x, y] of L) { const d = ((x - A[0]) * dy - (A[1] - y) * dx) / hypot(dx, dy); if (abs(d) > abs(lado)) lado = d; } const k = -lado / hypot(dx, dy), c = abs(k) < .035 ? 0 : max(-100, min(100, (k - Math.sign(k) * .035) * 560));
+  // curva: lo que se abomba el trazo ENTERO (su área respecto a la recta entre los extremos), con su signo. Así un tirón al empezar o al soltar no cuenta
+  const L2 = hypot(dx, dy); let area = 0, u0 = 0, d0 = 0; for (const [x, y] of L) { const u = ((x - A[0]) * dx + (A[1] - y) * dy) / L2, d = ((x - A[0]) * dy - (A[1] - y) * dx) / L2; area += (d + d0) / 2 * (u - u0); u0 = u; d0 = d; }
+  const k = -area * PI / 2 / (L2 * L2), q = max(0, min(1, (abs(k) - RECTO) / (GIRO - RECTO))), c = q ? Math.sign(k) * 100 * Math.pow(q, 1.4) : 0;
   const a = atan2(dx, dy) * 180 / PI; return { a: max(-50, min(50, a * .75 - c * .12)), p: max(3, fuerza(l / dt)), c };   // con curva sale un poco hacia el lado contrario, como el dibujo
 }
 // gira(rad): pone la cámara · yaw(): dónde está · arma(p | null): fuerza que llevaría si se soltara ya

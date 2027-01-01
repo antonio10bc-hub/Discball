@@ -16,4 +16,4 @@ export const FICHA = '<svg class="ficha" viewBox="0 0 12 13" shape-rendering="cr
 export const dice = { t: '', s: '' };   // la frase guía: la cambia el director con lo que dice cada vista
 export const guia = () => [dice.t, dice.s];
 // ayuda «i»: capturas reales de 600×800 en img/ayuda/. x, y (opcionales): dónde se toca, en %
-export const HELP = [['lanza', 'Desliza rápido hacia arriba'], ['gira', 'Desliza en curva y el disco gira'], ['aro', 'Por el aro, vuela más'], ['discazo', 'Dale a un amigo y lo mandas más lejos de la cesta'], ['mete', 'Mete el disco en la cesta'], ['gana', 'Menos lanzamientos, más puntos']].map(([k, t, x, y]) => ({ img: `img/ayuda/${k}.webp`, t, x, y }));
+export const HELP = [['lanza', 'Desliza rápido hacia arriba'], ['gira', 'Curva mucho el trazo y el disco gira'], ['aro', 'Por el aro, vuela más'], ['discazo', 'Dale a un amigo y lo mandas más lejos de la cesta'], ['mete', 'Mete el disco en la cesta'], ['gana', 'Menos lanzamientos, más puntos']].map(([k, t, x, y]) => ({ img: `img/ayuda/${k}.webp`, t, x, y }));
